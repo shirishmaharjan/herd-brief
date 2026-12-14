@@ -158,3 +158,93 @@ select v.name, v.url, t.id, v.lang, v.filt from (values
 ) as v(name, url, slug, lang, filt)
 left join themes t on t.slug = v.slug
 on conflict (feed_url) do nothing;
+
+
+-- ======================================================================
+-- Version 3: regions (Nepal / South Asia / World), Mental Health, more sources
+-- ======================================================================
+alter table sources add column if not exists region text not null default 'world';
+alter table items add column if not exists region text not null default 'world';
+create index if not exists items_region_idx on items (region, published_at desc);
+
+create table if not exists region_keywords (
+  id serial primary key,
+  region text not null check (region in ('nepal', 'south-asia')),
+  keyword text not null,
+  unique (region, keyword)
+);
+alter table region_keywords enable row level security;
+grant all on public.region_keywords to service_role;
+grant usage, select on all sequences in schema public to service_role;
+
+-- Words that decide a story's region. Nepal wins over South Asia; anything else uses the source's default.
+insert into region_keywords (region, keyword) values
+  ('nepal','nepal'),('nepal','kathmandu'),('nepal','lalitpur'),('nepal','bhaktapur'),('nepal','pokhara'),('nepal','jumla'),
+  ('nepal','karnali'),('nepal','madhesh'),('nepal','lumbini'),('nepal','bagmati'),('nepal','gandaki'),('nepal','koshi'),('nepal','sudurpashchim'),
+  ('nepal','नेपाल'),('nepal','काठमाडौँ'),('nepal','काठमाडौं'),('nepal','ललितपुर'),('nepal','भक्तपुर'),('nepal','पोखरा'),('nepal','जुम्ला'),
+  ('nepal','कर्णाली'),('nepal','मधेश'),('nepal','लुम्बिनी'),('nepal','बागमती'),('nepal','गण्डकी'),('nepal','कोशी'),('nepal','सुदूरपश्चिम'),
+  ('south-asia','south asia'),('south-asia','south-asia'),('south-asia','india'),('south-asia','bangladesh'),('south-asia','pakistan'),
+  ('south-asia','sri lanka'),('south-asia','bhutan'),('south-asia','afghanistan'),('south-asia','maldives'),('south-asia','saarc'),
+  ('south-asia','bimstec'),('south-asia','dhaka'),('south-asia','delhi'),('south-asia','mumbai'),('south-asia','colombo'),
+  ('south-asia','islamabad'),('south-asia','thimphu'),('south-asia','kabul'),
+  ('south-asia','दक्षिण एसिया'),('south-asia','दक्षिण एशिया'),('south-asia','भारत'),('south-asia','बंगलादेश'),('south-asia','बङ्गलादेश'),
+  ('south-asia','पाकिस्तान'),('south-asia','श्रीलङ्का'),('south-asia','श्रीलंका'),('south-asia','भुटान'),('south-asia','अफगानिस्तान'),
+  ('south-asia','मालदिभ्स'),('south-asia','सार्क'),('south-asia','बिमस्टेक'),('south-asia','दिल्ली'),('south-asia','ढाका')
+on conflict (region, keyword) do nothing;
+
+-- New theme: Mental Health (appears in the sidebar under "Thematic areas")
+insert into themes (slug, name, sort) values ('mental-health', 'Mental Health', 15)
+on conflict (slug) do update set name = excluded.name, sort = excluded.sort;
+
+insert into theme_keywords (theme_id, keyword)
+select t.id, k.keyword from (values
+  ('mental-health','mental health'),('mental-health','mental illness'),('mental-health','mental disorder'),('mental-health','depression'),
+  ('mental-health','anxiety'),('mental-health','psychosocial'),('mental-health','psychiatr'),('mental-health','psycholog'),
+  ('mental-health','suicide prevention'),('mental-health','self-harm'),('mental-health','substance use'),('mental-health','counselling'),
+  ('mental-health','counseling'),('mental-health','trauma'),('mental-health','ptsd'),('mental-health','burnout'),
+  ('mental-health','मानसिक स्वास्थ्य'),('mental-health','मानसिक रोग'),('mental-health','मानसिक तनाव'),('mental-health','मनोसामाजिक'),
+  ('mental-health','मनोरोग'),('mental-health','मनोविज्ञान'),('mental-health','मनोपरामर्श'),('mental-health','डिप्रेसन'),
+  ('mental-health','आत्महत्या रोकथाम'),('mental-health','लागुपदार्थ')
+) as k(slug, keyword)
+join themes t on t.slug = k.slug
+on conflict (theme_id, keyword) do nothing;
+
+-- Default region for existing sources (only touches sources still on the default)
+update sources set region = 'nepal'
+where region = 'world'
+  and (lang = 'ne' or feed_url ilike '%nepal%' or name ilike '%kathmandu%' or name ilike '%nepali times%' or name ilike '%onlinekhabar%');
+
+-- More sources. Region is the default for stories that do not name a place.
+insert into sources (name, feed_url, theme_id, lang, filter_by_keywords, region)
+select v.name, v.url, t.id, v.lang, v.filt, v.region from (values
+  -- Nepal, English
+  ('The Himalayan Times: Health', 'https://thehimalayantimes.com/rssFeed/33', null, 'en', true, 'nepal'),
+  ('The Himalayan Times: Kathmandu', 'https://thehimalayantimes.com/rssFeed/14', null, 'en', true, 'nepal'),
+  ('Khabarhub English', 'https://english.khabarhub.com/feed/', null, 'en', true, 'nepal'),
+  ('Republica (via Google News)', 'https://news.google.com/rss/search?q=site:myrepublica.nagariknetwork.com+when:7d&hl=en-NP&gl=NP&ceid=NP:en', null, 'en', true, 'nepal'),
+  ('The Annapurna Express (via Google News)', 'https://news.google.com/rss/search?q=site:theannapurnaexpress.com+when:7d&hl=en-NP&gl=NP&ceid=NP:en', null, 'en', true, 'nepal'),
+  -- Nepal, Nepali
+  ('Nagarik (नेपाली, via Google News)', 'https://news.google.com/rss/search?q=site:nagariknews.nagariknetwork.com+when:7d&hl=ne&gl=NP&ceid=NP:ne', null, 'ne', true, 'nepal'),
+  ('Annapurna Post (नेपाली, via Google News)', 'https://news.google.com/rss/search?q=site:annapurnapost.com+when:7d&hl=ne&gl=NP&ceid=NP:ne', null, 'ne', true, 'nepal'),
+  ('Gorkhapatra (नेपाली, via Google News)', 'https://news.google.com/rss/search?q=site:gorkhapatraonline.com+when:7d&hl=ne&gl=NP&ceid=NP:ne', null, 'ne', true, 'nepal'),
+  ('Google News (नेपाली): स्वास्थ्य', 'https://news.google.com/rss/search?q=स्वास्थ्य OR रोग OR उपचार&hl=ne&gl=NP&ceid=NP:ne', null, 'ne', true, 'nepal'),
+  -- South Asia
+  ('SCMP: South Asia', 'https://www.scmp.com/rss/325331/feed', null, 'en', true, 'south-asia'),
+  ('Google News: South Asia health', 'https://news.google.com/rss/search?q="south asia" health OR "public health"&hl=en&gl=US&ceid=US:en', null, 'en', true, 'south-asia'),
+  ('Google News: India and Bangladesh health policy', 'https://news.google.com/rss/search?q=india OR bangladesh OR pakistan "health policy" OR "public health" OR nutrition&hl=en&gl=US&ceid=US:en', null, 'en', true, 'south-asia'),
+  ('Google News: South Asia climate and agriculture', 'https://news.google.com/rss/search?q="south asia" climate OR agriculture OR "food security"&hl=en&gl=US&ceid=US:en', null, 'en', true, 'south-asia'),
+  ('Google News: South Asia funding', 'https://news.google.com/rss/search?q="south asia" health funding OR donor OR grant&hl=en&gl=US&ceid=US:en', 'finance', 'en', false, 'south-asia'),
+  -- World
+  ('Health Policy Watch', 'https://healthpolicy-watch.news/feed', null, 'en', true, 'world'),
+  ('Google News: global health research', 'https://news.google.com/rss/search?q="global health" research OR study OR evidence&hl=en&gl=US&ceid=US:en', 'research', 'en', false, 'world'),
+  ('Google News: global digital health', 'https://news.google.com/rss/search?q="digital health" OR "health AI" OR "health information systems"&hl=en&gl=US&ceid=US:en', 'it', 'en', false, 'world'),
+  ('Google News: global health financing', 'https://news.google.com/rss/search?q="global health" funding OR financing OR "development assistance"&hl=en&gl=US&ceid=US:en', 'finance', 'en', false, 'world'),
+  ('Google News: global NCDs and nutrition', 'https://news.google.com/rss/search?q="non-communicable diseases" OR malnutrition OR "ultra-processed"&hl=en&gl=US&ceid=US:en', null, 'en', true, 'world'),
+  -- Mental Health
+  ('Google News: Nepal mental health', 'https://news.google.com/rss/search?q=nepal "mental health" OR depression OR psychosocial&hl=en-NP&gl=NP&ceid=NP:en', 'mental-health', 'en', false, 'nepal'),
+  ('Google News (नेपाली): मानसिक स्वास्थ्य', 'https://news.google.com/rss/search?q="मानसिक स्वास्थ्य" OR मनोसामाजिक OR डिप्रेसन OR मनोपरामर्श&hl=ne&gl=NP&ceid=NP:ne', 'mental-health', 'ne', false, 'nepal'),
+  ('Google News: South Asia mental health', 'https://news.google.com/rss/search?q="mental health" india OR bangladesh OR pakistan OR "south asia"&hl=en&gl=US&ceid=US:en', 'mental-health', 'en', false, 'south-asia'),
+  ('Google News: global mental health', 'https://news.google.com/rss/search?q="global mental health" OR "mental health" WHO&hl=en&gl=US&ceid=US:en', 'mental-health', 'en', false, 'world')
+) as v(name, url, slug, lang, filt, region)
+left join themes t on t.slug = v.slug
+on conflict (feed_url) do nothing;

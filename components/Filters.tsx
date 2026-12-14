@@ -3,6 +3,13 @@ import CopyLink from "./CopyLink";
 import { nptDaysAgo, nptToday } from "@/lib/dates";
 import { buildHref, type Params } from "@/lib/params";
 
+const REGIONS: { key?: Params["region"]; label: string }[] = [
+  { label: "All regions" },
+  { key: "nepal", label: "Nepal" },
+  { key: "south-asia", label: "South Asia" },
+  { key: "world", label: "World" },
+];
+
 export default function Filters({ basePath, p }: { basePath: string; p: Params }) {
   const today = nptToday();
   const ranges = [
@@ -11,10 +18,27 @@ export default function Filters({ basePath, p }: { basePath: string; p: Params }
     { label: "Last 30 days", from: nptDaysAgo(29), to: today },
   ];
   const anyTime = !p.from && !p.to;
+  const keep = { q: p.q, lang: p.lang, region: p.region };
 
   return (
     <div className="toolbar">
+      <nav className="regions" aria-label="Region">
+        {REGIONS.map((r) => (
+          <Link
+            key={r.label}
+            href={buildHref(basePath, { ...p, region: r.key, page: 1 })}
+            aria-current={p.region === r.key ? "true" : undefined}
+          >
+            {r.label}
+          </Link>
+        ))}
+      </nav>
+      <p className="hint">
+        Nepal: stories that mention Nepal. South Asia: the region beyond Nepal. World: global stories.
+      </p>
+
       <form action={basePath} method="get" className="filters" role="search">
+        {p.region ? <input type="hidden" name="region" value={p.region} /> : null}
         <label className="field grow">
           <span>Search</span>
           <input name="q" type="search" defaultValue={p.q} placeholder="Search in English or नेपाली" />
@@ -40,13 +64,13 @@ export default function Filters({ basePath, p }: { basePath: string; p: Params }
 
       <div className="ranges">
         <span className="muted">Quick range</span>
-        <Link href={buildHref(basePath, { q: p.q, lang: p.lang })} aria-current={anyTime ? "true" : undefined}>
+        <Link href={buildHref(basePath, keep)} aria-current={anyTime ? "true" : undefined}>
           Any time
         </Link>
         {ranges.map((r) => (
           <Link
             key={r.label}
-            href={buildHref(basePath, { q: p.q, lang: p.lang, from: r.from, to: r.to })}
+            href={buildHref(basePath, { ...keep, from: r.from, to: r.to })}
             aria-current={p.from === r.from && p.to === r.to ? "true" : undefined}
           >
             {r.label}

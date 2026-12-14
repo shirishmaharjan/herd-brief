@@ -1,4 +1,4 @@
-# HERD Brief (version 2)
+# HERD Brief (version 3)
 
 Theme-sorted research, policy and funding news for HERD International, in English and Nepali.
 Stack: Next.js (Vercel) + Supabase. No paid services.
@@ -31,3 +31,18 @@ Stack: Next.js (Vercel) + Supabase. No paid services.
 ## Deploy
 Push to GitHub, import in Vercel, add the environment variables, deploy. `vercel.json` runs the fetch daily.
 After deploying, set `NEXT_PUBLIC_SITE_URL` to your live address so link previews work.
+
+## Upgrading to version 3 (Mental Health, regions, more sources)
+1. Copy the changed project files over your folder (keep your `.env.local`).
+2. Supabase > SQL Editor: run `supabase/schema.sql` (safe to re-run).
+3. Run `supabase/backfill-regions.sql` ONCE, to give existing stories a region.
+4. `git add .`, `git commit -m "Version 3"`, `git push`. Vercel redeploys by itself.
+5. Run the fetch once by hand, then check `sources.last_error`.
+
+## New in version 3
+- Mental Health theme (sidebar, English and Nepali keywords, sources).
+- Region filter: Nepal / South Asia / World. A story is "Nepal" if it names Nepal, otherwise "South Asia" if it
+  names a South Asian country or the region, otherwise the source's default region. Tune the words in the
+  `region_keywords` table.
+- About 25 more sources and a "How to use" page for colleagues (`/guide`).
+- Optional: set `NEXT_PUBLIC_FEEDBACK_EMAIL` on Vercel to show a feedback address in the footer.

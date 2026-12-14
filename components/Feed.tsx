@@ -3,6 +3,8 @@ import { getItems } from "@/lib/queries";
 import { formatDate } from "@/lib/dates";
 import { buildHref, type Params } from "@/lib/params";
 
+const REGION_LABEL: Record<string, string> = { nepal: "Nepal", "south-asia": "South Asia", world: "World" };
+
 export default async function Feed({
   basePath,
   themeId,
@@ -18,7 +20,7 @@ export default async function Feed({
   if (items.length === 0)
     return (
       <p className="note">
-        {p.q || p.from || p.to || p.lang
+        {p.q || p.from || p.to || p.lang || p.region
           ? "No stories match these filters. Try a wider date range or fewer words."
           : "No stories yet. Run the fetch job, then refresh this page."}
       </p>
@@ -42,6 +44,7 @@ export default async function Feed({
               <div className="meta">
                 <span className="src">{i.sources?.name ?? "Unknown source"}</span>
                 <span>{formatDate(i.published_at)}</span>
+                <span>{REGION_LABEL[i.region] ?? "World"}</span>
                 {i.themes ? (
                   <Link className="pill" href={`/theme/${i.themes.slug}`}>{i.themes.name}</Link>
                 ) : null}

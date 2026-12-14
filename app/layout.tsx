@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import "./globals.css";
 
 const description =
@@ -32,6 +33,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </a>
             <span className="product">HERD Brief</span>
             <nav className="toplinks" aria-label="HERD International">
+              <Link href="/guide">How to use</Link>
               <a href="https://herdint.com/resources/">Resources</a>
               <a href="https://herdint.com/">herdint.com</a>
             </nav>
@@ -44,6 +46,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <p>
               HERD Brief collects headlines and links from public sources and sorts them by theme. Each story
               belongs to its original publisher, so please check the source before relying on it.
+            </p>
+            <p>
+              <Link href="/guide">How to use this portal</Link>
+              {process.env.NEXT_PUBLIC_FEEDBACK_EMAIL ? (
+                <>
+                  {" "}
+                  or send feedback to{" "}
+                  <a href={`mailto:${process.env.NEXT_PUBLIC_FEEDBACK_EMAIL}`}>{process.env.NEXT_PUBLIC_FEEDBACK_EMAIL}</a>
+                </>
+              ) : null}
             </p>
             <p>© {new Date().getFullYear()} HERD International</p>
           </div>

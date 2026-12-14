@@ -50,6 +50,20 @@ a { color: inherit; }
 .themes .all[aria-current="page"] { color: var(--blue-dark); }
 .themes .all:hover { background: var(--wash); }
 
+/* Region tabs */
+.regions { display: flex; flex-wrap: wrap; gap: 4px; }
+.regions a { padding: 8px 18px; border-radius: 999px; text-decoration: none; font-weight: 600; font-size: .92rem; color: var(--navy); background: #fff; border: 1px solid var(--line); }
+.regions a:hover { border-color: var(--blue); color: var(--blue); }
+.regions a[aria-current="true"] { background: var(--blue); border-color: var(--blue); color: #fff; }
+.hint { margin: 8px 0 16px; font-size: .8rem; color: var(--muted); }
+
+/* Guide */
+.guide { max-width: 68ch; }
+.guide h2 { font-size: 1.15rem; margin: 28px 0 8px; color: var(--navy); }
+.guide h2:first-child { margin-top: 0; }
+.guide p, .guide li { color: var(--ink); }
+.guide ul { padding-left: 20px; }
+
 /* Filters */
 .toolbar { border: 1px solid var(--line); background: var(--wash); border-radius: 10px; padding: 18px 18px 14px; margin-bottom: 28px; }
 .filters { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; }
@@ -90,6 +104,7 @@ a { color: inherit; }
 /* Footer */
 .site-footer { background: var(--navy); color: #cfdbe8; padding: 36px 0; font-size: .88rem; }
 .site-footer p { margin: 0 0 8px; max-width: 70ch; }
+.site-footer a { color: #fff; }
 .site-footer .tagline { color: #fff; font-weight: 600; font-size: 1rem; }
 
 /* Mobile */
